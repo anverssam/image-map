@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>이미지 맵 생성기</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #ffffff;
+      color: #374151;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      line-height: 1.5;
+    }
+    button, input { font: inherit; }
+    button { border: 0; cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    .hidden { display: none !important; }
+    .min-h-screen { min-height: 100vh; }
+    .bg-white { background: #ffffff; }
+    .header-wrap {
+      width: 100%;
+      background: #ffffff;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .container-1000 {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: #ffffff;
+    }
+    .header-image-box {
+      position: relative;
+    }
+    .header-image-box img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .header-change-btn {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #6c205c;
+      color: #ffffff;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .header-image-box:hover .header-change-btn { opacity: 1; }
+    .header-empty {
+      width: 100%;
+      height: 192px;
+      background: #f3f4f6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .header-empty:hover { background: #e5e7eb; }
+    .header-empty .main { color: #9ca3af; margin-bottom: 8px; }
+    .header-empty .sub { color: #d1d5db; font-size: 12px; }
+    .intro {
+      text-align: center;
+      padding: 48px 32px;
+    }
+    .intro-title {
+      margin: 0 0 8px;
+      color: #374151;
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .intro-sub {
+      margin: 0;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+    .button-bar {
+      padding: 24px 32px;
+      background: #ffffff;
+      border-top: 1px solid #e5e7eb;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      align-items: center;
+    }
+    .main-btn {
+      padding: 12px 28px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: opacity 0.2s ease;
+      background: #6c205c;
+      color: #ffffff;
+    }
+    .main-btn:hover { opacity: 0.9; }
+    .main-btn:disabled {
+      opacity: 0.5;
+      background: #e5e7eb;
+      color: #9ca3af;
+    }
+    .work-wrap {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 32px;
+    }
+    .canvas-stage {
+      background: #f9fafb;
+      border-radius: 8px;
+      padding: 32px;
+      margin-bottom: 32px;
+      min-height: 384px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #e5e7eb;
+    }
+    .canvas-shell {
+      display: inline-block;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    }
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      cursor: crosshair;
+      background: #ffffff;
+    }
+    .upload-empty {
+      text-align: center;
+      color: #9ca3af;
+      padding: 32px;
+    }
+    .upload-icon {
+      font-size: 48px;
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .upload-empty h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 600;
+      color: #6b7280;
+    }
+    .upload-empty p {
+      margin: 0;
+      font-size: 14px;
+      color: #9ca3af;
+    }
+    .area-title {
+      margin: 0 0 20px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #374151;
+    }
+    .area-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .area-empty {
+      text-align: center;
+      padding: 48px 16px;
+      color: #9ca3af;
+      font-size: 14px;
+      background: #f9fafb;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    .area-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 20px;
+      transition: box-shadow 0.2s ease;
+    }
+    .area-card:hover {
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+    }
+    .area-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .area-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: #374151;
+    }
+    .delete-btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: opacity 0.2s ease;
+      background: #6c205c;
+      color: #ffffff;
+    }
+    .delete-btn:hover { opacity: 0.9; }
+    .coord-box {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 12px;
+      background: #f9fafb;
+      padding: 8px 12px;
+      border-radius: 6px;
+    }
+    .link-input {
+      width: 100%;
+      padding: 12px 16px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #374151;
+      transition: border-color 0.2s ease;
+      outline: none;
+    }
+    .link-input:focus { border-color: #9ca3af; }
+    .footer {
+      text-align: center;
+      padding: 40px 32px;
+      border-top: 1px solid #e5e7eb;
+    }
+    .footer span {
+      font-size: 16px;
+      font-weight: 600;
+      color: #4b5563;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.5);
+    }
+    .modal-panel {
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      max-width: 768px;
+      width: 100%;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 24px 32px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      color: #374151;
+    }
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-size: 28px;
+      line-height: 1;
+      color: #6b7280;
+      background: #f3f4f6;
+      transition: background 0.2s ease;
+    }
+    .modal-close:hover { background: #e5e7eb; }
+    .modal-body {
+      flex: 1;
+      overflow: auto;
+      padding: 32px;
+      background: #f9fafb;
+    }
+    .code-box {
+      margin: 0;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 24px;
+      font-size: 14px;
+      color: #374151;
+      overflow-x: auto;
+      line-height: 1.625;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .modal-footer {
+      padding: 24px 32px;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .copy-btn {
+      padding: 12px 32px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: opacity 0.2s ease;
+      background: #6c205c;
+      color: #ffffff;
+    }
+    .copy-btn:hover { opacity: 0.9; }
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      padding: 16px 28px;
+      border-radius: 8px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,.1), 0 8px 10px -6px rgba(0,0,0,.1);
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 50;
+      background: #6c205c;
+      color: #ffffff;
+    }
+    @media (max-width: 640px) {
+      .intro { padding: 36px 20px; }
+      .intro-title { font-size: 20px; }
+      .button-bar { padding: 20px; flex-wrap: wrap; }
+      .main-btn { padding: 12px 22px; }
+      .work-wrap { padding: 24px 20px; }
+      .canvas-stage { padding: 20px; }
+      .modal-backdrop { padding: 18px; }
+      .modal-header, .modal-body, .modal-footer { padding: 20px; }
+      .toast { left: 20px; right: 20px; bottom: 20px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="min-h-screen bg-white">
+    <div class="header-wrap">
+      <div class="container-1000">
+        <div id="headerImageBox" class="header-image-box">
+          <img id="headerImage" src="https://i.imgur.com/JIDMKCR.png" alt="Header">
+          <button id="headerChangeButton" class="header-change-btn" type="button">헤더 변경</button>
+        </div>
+        <div id="headerEmpty" class="header-empty hidden">
+          <span class="main">헤더 이미지를 업로드하세요</span>
+          <span class="sub">(클릭하여 이미지 선택)</span>
+        </div>
+        <input id="headerInput" type="file" accept="image/*" class="hidden">
+      </div>
+    </div>
+
+    <div class="container-1000">
+      <div class="intro">
+        <p class="intro-title">네이버 블로그에 최적화된 이미지 맵을 앙베르쌤과 함께해요</p>
+        <p class="intro-sub">made by anvers</p>
+      </div>
+
+      <div class="button-bar">
+        <input id="fileInput" type="file" accept="image/*" class="hidden">
+        <button id="imageUploadButton" class="main-btn" type="button">이미지 업로드</button>
+        <button id="generateButton" class="main-btn" type="button" disabled>HTML 코드 생성</button>
+      </div>
+
+      <div class="work-wrap">
+        <div class="canvas-stage">
+          <div id="canvasShell" class="canvas-shell hidden">
+            <canvas id="imageCanvas"></canvas>
+          </div>
+          <div id="uploadEmpty" class="upload-empty">
+            <div class="upload-icon">📷</div>
+            <h2>이미지를 업로드하세요</h2>
+            <p>드래그하여 클릭 가능한 영역을 지정할 수 있습니다</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="area-title">영역 목록</h3>
+          <div id="areaList" class="area-list">
+            <div class="area-empty">영역을 추가하려면 이미지를 드래그하세요</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span>여러분의 디지털 성장을 응원합니다</span>
+      </div>
+    </div>
+
+    <div id="modal" class="modal-backdrop hidden">
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h2 id="modalTitle">생성된 HTML 코드</h2>
+          <button id="modalClose" class="modal-close" type="button" aria-label="닫기">×</button>
+        </div>
+        <div class="modal-body">
+          <pre id="generatedCodeBox" class="code-box"></pre>
+        </div>
+        <div class="modal-footer">
+          <button id="copyButton" class="copy-btn" type="button">클립보드에 복사</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script>
+    (function () {
+      var areas = [];
+      var currentImage = null;
+      var generatedCode = '';
+      var dragState = {
+        isDragging: false,
+        startX: 0,
+        startY: 0,
+        currentRect: null
+      };
+      var toastTimer = null;
+
+      var canvas = document.getElementById('imageCanvas');
+      var ctx = canvas.getContext('2d');
+      var fileInput = document.getElementById('fileInput');
+      var headerInput = document.getElementById('headerInput');
+      var headerImage = document.getElementById('headerImage');
+      var headerImageBox = document.getElementById('headerImageBox');
+      var headerEmpty = document.getElementById('headerEmpty');
+      var headerChangeButton = document.getElementById('headerChangeButton');
+      var imageUploadButton = document.getElementById('imageUploadButton');
+      var generateButton = document.getElementById('generateButton');
+      var canvasShell = document.getElementById('canvasShell');
+      var uploadEmpty = document.getElementById('uploadEmpty');
+      var areaList = document.getElementById('areaList');
+      var modal = document.getElementById('modal');
+      var modalClose = document.getElementById('modalClose');
+      var generatedCodeBox = document.getElementById('generatedCodeBox');
+      var copyButton = document.getElementById('copyButton');
+      var toast = document.getElementById('toast');
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.remove('hidden');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.add('hidden');
+          toast.textContent = '';
+        }, 3000);
+      }
+
+      function readImageFile(file, callback) {
+        var reader = new FileReader();
+        reader.onload = function (event) {
+          callback(event.target.result);
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function handleHeaderSelect(event) {
+        var file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        readImageFile(file, function (src) {
+          headerImage.src = src;
+          headerImageBox.classList.remove('hidden');
+          headerEmpty.classList.add('hidden');
+          showToast('헤더 이미지가 업로드되었습니다');
+        });
+      }
+
+      function handleFileSelect(event) {
+        var file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        readImageFile(file, function (src) {
+          var img = new Image();
+          img.onload = function () {
+            currentImage = img;
+            areas = [];
+            canvas.width = currentImage.width;
+            canvas.height = currentImage.height;
+            canvasShell.classList.remove('hidden');
+            uploadEmpty.classList.add('hidden');
+            generateButton.disabled = false;
+            renderAreaList();
+            drawCanvas();
+            showToast('이미지가 로드되었습니다');
+          };
+          img.src = src;
+        });
+      }
+
+      function drawCanvas() {
+        if (!currentImage) return;
+
+        canvas.width = currentImage.width;
+        canvas.height = currentImage.height;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(currentImage, 0, 0);
+
+        areas.forEach(function (area, index) {
+          ctx.strokeStyle = '#6c205c';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(area.x, area.y, area.width, area.height);
+
+          ctx.fillStyle = 'rgba(108, 32, 92, 0.1)';
+          ctx.fillRect(area.x, area.y, area.width, area.height);
+
+          ctx.fillStyle = '#6c205c';
+          ctx.font = 'bold 18px sans-serif';
+          ctx.fillText(String(index + 1), area.x + 8, area.y + 24);
+        });
+
+        if (dragState.currentRect) {
+          var rect = dragState.currentRect;
+          ctx.strokeStyle = '#999';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 5]);
+          ctx.strokeRect(rect.x, rect.y, rect.width, rect.height);
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = 'rgba(153, 153, 153, 0.1)';
+          ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
+        }
+      }
+
+      function getCanvasPoint(event) {
+        var rect = canvas.getBoundingClientRect();
+        var scaleX = canvas.width / rect.width;
+        var scaleY = canvas.height / rect.height;
+        return {
+          x: (event.clientX - rect.left) * scaleX,
+          y: (event.clientY - rect.top) * scaleY
+        };
+      }
+
+      function handleMouseDown(event) {
+        if (!currentImage) return;
+        var point = getCanvasPoint(event);
+        dragState = {
+          isDragging: true,
+          startX: point.x,
+          startY: point.y,
+          currentRect: { x: point.x, y: point.y, width: 0, height: 0, link: '' }
+        };
+        drawCanvas();
+      }
+
+      function handleMouseMove(event) {
+        if (!dragState.isDragging || !currentImage) return;
+        var point = getCanvasPoint(event);
+        dragState.currentRect = {
+          x: Math.min(dragState.startX, point.x),
+          y: Math.min(dragState.startY, point.y),
+          width: Math.abs(point.x - dragState.startX),
+          height: Math.abs(point.y - dragState.startY),
+          link: ''
+        };
+        drawCanvas();
+      }
+
+      function handleMouseUp() {
+        if (!dragState.isDragging) return;
+
+        var rect = dragState.currentRect;
+        if (rect && rect.width > 10 && rect.height > 10) {
+          areas.push({
+            x: Math.round(rect.x),
+            y: Math.round(rect.y),
+            width: Math.round(rect.width),
+            height: Math.round(rect.height),
+            link: ''
+          });
+          showToast('영역 ' + areas.length + '이(가) 추가되었습니다');
+          renderAreaList();
+        }
+
+        dragState = {
+          isDragging: false,
+          startX: 0,
+          startY: 0,
+          currentRect: null
+        };
+        drawCanvas();
+      }
+
+      function deleteArea(index) {
+        areas = areas.filter(function (_, i) { return i !== index; });
+        renderAreaList();
+        drawCanvas();
+        showToast('영역이 삭제되었습니다');
+      }
+
+      function updateAreaLink(index, link) {
+        if (!areas[index]) return;
+        areas[index].link = link;
+      }
+
+      function renderAreaList() {
+        areaList.innerHTML = '';
+
+        if (areas.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'area-empty';
+          empty.textContent = '영역을 추가하려면 이미지를 드래그하세요';
+          areaList.appendChild(empty);
+          return;
+        }
+
+        areas.forEach(function (area, index) {
+          var card = document.createElement('div');
+          card.className = 'area-card';
+
+          var head = document.createElement('div');
+          head.className = 'area-head';
+
+          var name = document.createElement('div');
+          name.className = 'area-name';
+          name.textContent = '영역 ' + (index + 1);
+
+          var del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'delete-btn';
+          del.textContent = '삭제';
+          del.addEventListener('click', function () { deleteArea(index); });
+
+          head.appendChild(name);
+          head.appendChild(del);
+
+          var coord = document.createElement('div');
+          coord.className = 'coord-box';
+          coord.textContent = '좌표: (' + area.x + ', ' + area.y + ') - 크기: ' + area.width + '×' + area.height;
+
+          var input = document.createElement('input');
+          input.type = 'text';
+          input.value = area.link;
+          input.placeholder = '링크 URL을 입력하세요 (예: https://blog.naver.com/...)';
+          input.className = 'link-input';
+          input.addEventListener('input', function (event) {
+            updateAreaLink(index, event.target.value);
+          });
+
+          card.appendChild(head);
+          card.appendChild(coord);
+          card.appendChild(input);
+          areaList.appendChild(card);
+        });
+      }
+
+      function generateHTMLCode() {
+        if (areas.length === 0) {
+          showToast('영역을 먼저 추가해주세요');
+          return;
+        }
+
+        if (!currentImage) {
+          showToast('이미지를 먼저 업로드해주세요');
+          return;
+        }
+
+        var imageHeight = Math.round((170 / currentImage.width) * currentImage.height);
+        var mapName = 'imagemap';
+        var html = '<img src="여기에_투명위젯_이미지_주소를_입력하세요" width="170px" height="' + imageHeight + 'px" usemap="#' + mapName + '" border="0">\n';
+        html += '<map name="' + mapName + '">\n';
+
+        areas.forEach(function (area, index) {
+          var x1 = area.x;
+          var y1 = area.y;
+          var x2 = area.x + area.width;
+          var y2 = area.y + area.height;
+          var coords = x1 + ',' + y1 + ',' + x2 + ',' + y2;
+          var href = area.link || '#';
+          html += '  <area shape="rect" coords="' + coords + '" href="' + href + '" target="_top" alt="영역 ' + (index + 1) + '">\n';
+        });
+
+        html += '</map>';
+        generatedCode = html;
+        generatedCodeBox.textContent = generatedCode;
+        modal.classList.remove('hidden');
+      }
+
+      function closeModal() {
+        modal.classList.add('hidden');
+      }
+
+      function copyToClipboard() {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(generatedCode).then(function () {
+            showToast('코드가 클립보드에 복사되었습니다');
+          }).catch(function () {
+            fallbackCopy();
+          });
+        } else {
+          fallbackCopy();
+        }
+      }
+
+      function fallbackCopy() {
+        var textarea = document.createElement('textarea');
+        textarea.value = generatedCode;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.setAttribute('readonly', '');
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        try {
+          var ok = document.execCommand('copy');
+          showToast(ok ? '코드가 클립보드에 복사되었습니다' : '복사에 실패했습니다');
+        } catch (err) {
+          showToast('복사에 실패했습니다');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      headerChangeButton.addEventListener('click', function () { headerInput.click(); });
+      headerEmpty.addEventListener('click', function () { headerInput.click(); });
+      headerInput.addEventListener('change', handleHeaderSelect);
+      imageUploadButton.addEventListener('click', function () { fileInput.click(); });
+      fileInput.addEventListener('change', handleFileSelect);
+      generateButton.addEventListener('click', generateHTMLCode);
+      canvas.addEventListener('mousedown', handleMouseDown);
+      canvas.addEventListener('mousemove', handleMouseMove);
+      canvas.addEventListener('mouseup', handleMouseUp);
+      modal.addEventListener('click', function (event) {
+        if (event.target === modal) closeModal();
+      });
+      modalClose.addEventListener('click', closeModal);
+      copyButton.addEventListener('click', copyToClipboard);
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+      });
+
+      headerImage.addEventListener('error', function () {
+        headerImageBox.classList.add('hidden');
+        headerEmpty.classList.remove('hidden');
+      });
+    })();
+  </script>
+</body>
+</html>
